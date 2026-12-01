@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Đêm hải đăng tắt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#E8DFCB; --ink:#22302F; --muted:#5C6964; --brass:#86662F; --line:#C3B596; --panel:#DED3BA; --sel:#9A7438;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --bg:#121B1D; --ink:#E6DCC6; --muted:#8FA3A3; --brass:#C9A66B; --line:#2C3A3D; --panel:#18242A; --sel:#C9A66B;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#121B1D; --ink:#E6DCC6; --muted:#8FA3A3; --brass:#C9A66B; --line:#2C3A3D; --panel:#18242A; --sel:#C9A66B;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{height:100%; scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0; min-height:100%; background:var(--bg); color:var(--ink);
+  font-family:"Spectral", Georgia, "Times New Roman", serif; font-size:17px; line-height:1.55}
+.app{max-width:680px; margin:0 auto; padding:12px 14px 24px; display:flex; flex-direction:column; gap:10px}
+header{display:flex; align-items:baseline; justify-content:space-between; gap:12px}
+h1{font-style:italic; font-weight:600; font-size:1.35rem; margin:0}
+.tools{display:flex; gap:6px}
+button{font:inherit; color:inherit}
+.tbtn{background:none; border:1px solid var(--line); border-radius:999px; padding:3px 13px; font-size:.92rem; cursor:pointer}
+.tbtn:hover{border-color:var(--brass)}
+:focus-visible{outline:2px solid var(--brass); outline-offset:2px}
+.stage{position:relative; width:100%; aspect-ratio:4/3; border-radius:4px; overflow:hidden; background:#1E2A2D; box-shadow:0 0 0 1px var(--line)}
+.scene{position:absolute; inset:0}
+.scene svg{display:block; width:100%; height:100%}
+[data-act]{cursor:pointer}
+[data-act]:focus{outline:none}
+[data-act]:focus-visible{outline:2px dashed #C9A66B}
+.nav{position:absolute; top:50%; transform:translateY(-50%); width:42px; height:66px; border:none;
+  background:rgba(10,16,18,.38); color:#E6DCC6; font-size:30px; line-height:1; cursor:pointer}
+.nav.l{left:0; border-radius:0 6px 6px 0}
+.nav.r{right:0; border-radius:6px 0 0 6px}
+.back{position:absolute; left:8px; top:8px; border:none; background:rgba(10,16,18,.6); color:#E6DCC6;
+  border-radius:999px; padding:3px 15px 5px; cursor:pointer; font-size:.95rem}
+.place{position:absolute; right:12px; top:8px; color:#E6DCC6; opacity:.75; font-style:italic; font-size:.92rem; pointer-events:none}
+.msg{min-height:3.3em; font-style:italic; padding:0 2px}
+.msg.fresh{animation:fadein .45s ease}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.inv{display:grid; grid-template-columns:repeat(7,1fr); gap:6px}
+.slot{aspect-ratio:1; border:1px solid var(--line); border-radius:4px; background:var(--panel); display:grid; place-items:center; padding:5px; cursor:pointer}
+.slot:disabled{cursor:default}
+.slot.sel{border-color:var(--sel); box-shadow:inset 0 0 0 2px var(--sel)}
+.slot svg{width:100%; height:100%}
+.selname{font-size:.92rem; color:var(--muted); min-height:1.5em}
+.overlay{position:fixed; inset:0; background:rgba(8,12,13,.74); display:none; align-items:center; justify-content:center; padding:20px; z-index:20}
+.overlay.on{display:flex}
+.card{background:var(--bg); color:var(--ink); max-width:520px; width:100%; max-height:86vh; overflow:auto; border-radius:6px; padding:24px 22px; box-shadow:0 0 0 1px var(--line)}
+.card h2{font-style:italic; font-weight:600; margin:0 0 .3em; font-size:1.6rem; line-height:1.2}
+.card p{margin:.65em 0}
+.card .soft{color:var(--muted)}
+.diary p{border-left:2px solid var(--line); padding-left:12px; font-style:italic}
+.diary b{display:block; font-style:normal; color:var(--brass); font-weight:600}
+.row{display:flex; gap:10px; flex-wrap:wrap; margin-top:18px}
+.pbtn{background:var(--ink); color:var(--bg); border:none; border-radius:999px; padding:8px 20px; cursor:pointer}
+.sbtn{background:none; border:1px solid var(--line); border-radius:999px; padding:8px 20px; cursor:pointer}
+.flame{transform-box:fill-box; transform-origin:50% 100%; animation:flick 1.7s ease-in-out infinite}
+@keyframes flick{0%,100%{transform:scale(1,1)}50%{transform:scale(.88,1.1)}}
+.beam{transform-box:view-box; transform-origin:200px 178px; animation:sweep 6s ease-in-out infinite alternate}
+@keyframes sweep{from{transform:rotate(-55deg)}to{transform:rotate(55deg)}}
+@media (prefers-reduced-motion: reduce){ *{animation:none !important} }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Đêm hải đăng tắt</h1>
+    <div class="tools">
+      <button class="tbtn" id="hintBtn">Gợi ý</button>
+      <button class="tbtn" id="menuBtn">Menu</button>
+    </div>
+  </header>
+  <div class="stage">
+    <div class="scene" id="scene"></div>
+    <button class="nav l" id="navL" aria-label="Quay sang trái">‹</button>
+    <button class="nav r" id="navR" aria-label="Quay sang phải">›</button>
+    <button class="back" id="back">Quay lại</button>
+    <div class="place" id="place"></div>
+  </div>
+  <div class="msg" id="msg" aria-live="polite"></div>
+  <div class="inv" id="inv"></div>
+  <div class="selname" id="selname"></div>
+</div>
+<div class="overlay" id="overlay"><div class="card" id="card"></div></div>
+
+<script>
+const SAVE = 'haidang-save-v1';
+const VIEWS = ['Cửa sổ', 'Đồng hồ', 'Cửa ra', 'Kệ sách'];
+const BOOK_COLORS = ['#3F7A4C', '#A3342B', '#D4A93A', '#2F5D8A']; // lục, đỏ, vàng, lam
+const BOOK_SOL = [1, 3, 2, 0]; // đỏ, lam, vàng, lục
+const ITEMS = {
+  key:     {name:'Chìa khóa đồng nhỏ', icon:'<circle cx="13" cy="20" r="6" fill="none" stroke="#B08D57" stroke-width="3"/><path d="M19 20h16M30 20v6M35 20v5" stroke="#B08D57" stroke-width="3" fill="none"/>'},
+  diary:   {name:'Nhật ký người gác đèn', icon:'<rect x="9" y="6" width="22" height="28" rx="2" fill="#6B2E2A"/><rect x="11" y="6" width="3" height="28" fill="#4A1F1C"/><path d="M18 14h9M18 18h7" stroke="#E6DCC6" stroke-width="1.5"/>'},
+  matches: {name:'Hộp diêm', icon:'<rect x="7" y="16" width="26" height="14" rx="1" fill="#C9B48A"/><rect x="7" y="16" width="26" height="5" fill="#7A2E2A"/><rect x="18" y="7" width="2" height="12" fill="#E6DCC6"/><circle cx="19" cy="7" r="2.2" fill="#7A2E2A"/>'},
+  candle:  {name:'Cây nến đang cháy', icon:'<rect x="16" y="16" width="8" height="17" fill="#E6DCC6"/><rect x="11" y="32" width="18" height="3" fill="#B08D57"/><path d="M20 5c3.5 4 3.5 8 0 10c-3.5-2-3.5-6 0-10z" fill="#F2B544"/>'},
+  lens:    {name:'Kính lúp', icon:'<circle cx="16" cy="16" r="9" fill="rgba(160,200,210,.35)" stroke="#B08D57" stroke-width="3"/><path d="M23 23l10 10" stroke="#6B4B2A" stroke-width="4" stroke-linecap="round"/>'},
+  crank:   {name:'Tay quay bằng đồng', icon:'<path d="M9 31h13V12h10" fill="none" stroke="#B08D57" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="31" r="3.5" fill="#6B4B2A"/><rect x="29" y="8" width="5" height="8" rx="1" fill="#6B4B2A"/>'},
+  prism:   {name:'Lăng kính', icon:'<path d="M20 6L34 32H6z" fill="rgba(190,225,235,.55)" stroke="#9FC3CC" stroke-width="2"/><path d="M20 6V32" stroke="#fff" stroke-opacity=".5"/>'}
+};
+
+function fresh(){ return {started:false, view:0, zoom:null, inv:[], sel:null, f:{}, h:3, m:40, presses:[], code:'', moves:0, hints:0, msg:''}; }
+function load(){ try{ const r = localStorage.getItem(SAVE); return r ? JSON.parse(r) : null; }catch(e){ return null; } }
+function save(){ try{ localStorage.setItem(SAVE, JSON.stringify(S)); }catch(e){} }
+let S = load() || fresh();
+
+/* ---------- SVG helpers ---------- */
+const DEFS = `<radialGradient id="vig" cx="50%" cy="45%" r="72%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".55"/></radialGradient>
+<radialGradient id="glow"><stop offset="0%" stop-color="#F2B544" stop-opacity=".45"/><stop offset="100%" stop-color="#F2B544" stop-opacity="0"/></radialGradient>
+<radialGradient id="lamp"><stop offset="0%" stop-color="#FFF4CF"/><stop offset="100%" stop-color="#F2C96A"/></radialGradient>`;
+function svg(inner){
+  return `<svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice"><defs>${DEFS}</defs>${inner}<rect width="400" height="300" fill="url(#vig)" pointer-events="none"/></svg>`;
+}
+function H(act, label){ return `data-act="${act}" tabindex="0" role="button" aria-label="${label}"`; }
+function room(){
+  let lines = '';
+  for(let i=0;i<9;i++) lines += `<line x1="${i*48+10}" y1="0" x2="${i*48+10}" y2="233"/>`;
+  return `<rect width="400" height="300" fill="#33413F"/><g stroke="#2A3634">${lines}</g>
+  <rect y="233" width="400" height="67" fill="#2B221C"/><rect y="230" width="400" height="5" fill="#3D2C20"/>
+  <g stroke="#21180F">${[252,272,292].map(y=>`<line x1="0" y1="${y}" x2="400" y2="${y}"/>`).join('')}</g>`;
+}
+function hands(cx, cy, r){
+  const ha = ((S.h % 12) + S.m/60) * 30, ma = S.m * 6;
+  return `<g stroke="#2A2118" stroke-linecap="round">
+    <line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy - r*.5}" stroke-width="${r*.09}" transform="rotate(${ha} ${cx} ${cy})"/>
+    <line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy - r*.8}" stroke-width="${r*.05}" transform="rotate(${ma} ${cx} ${cy})"/>
+  </g><circle cx="${cx}" cy="${cy}" r="${r*.07}" fill="#2A2118"/>`;
+}
+function filler(x0, x1, yb, seed){
+  let s = '', x = x0, r = seed;
+  const pal = ['#5B4632','#3F4A4A','#6A5A44','#4B3A3A','#55503E','#3A4038'];
+  while(true){
+    r = (r*9301 + 49297) % 233280;
+    const w = 6 + r % 7, h = 30 + r % 14;
+    if(x + w > x1) break;
+    s += `<rect x="${x}" y="${yb-h}" width="${w}" height="${h}" fill="${pal[r%6]}"/>`;
+    x += w + 1;
+  }
+  return s;
+}
+function candleSmall(x, y){
+  const f = S.f;
+  return `<rect x="${x-6}" y="${y+16}" width="18" height="3" fill="#B08D57"/><rect x="${x}" y="${y}" width="6" height="16" fill="#E6DCC6"/>
+  ${f.candleLit ? `<circle cx="${x+3}" cy="${y-6}" r="26" fill="url(#glow)"/><path class="flame" d="M${x+3} ${y-13}c3 4 3 8 0 11c-3-3-3-7 0-11z" fill="#F2B544"/>` : `<line x1="${x+3}" y1="${y}" x2="${x+3}" y2="${y-4}" stroke="#222"/>`}`;
+}
+
+/* ---------- Room views ---------- */
+function north(){
+  const f = S.f;
+  let stars = '';
+  [[150,40],[176,26],[232,34],[252,58],[214,52],[160,70]].forEach(([x,y])=> stars += `<circle cx="${x}" cy="${y}" r=".9" fill="#C8D2D2"/>`);
+  return svg(`${room()}
+  <rect x="337" y="0" width="8" height="95" fill="#5A4426"/>
+  <g ${H('window','Cửa sổ')}>
+    <path d="M128 172V82a72 72 0 0 1 144 0v90z" fill="#3E2C1F"/>
+    <clipPath id="win"><path d="M137 165V84a63 63 0 0 1 126 0v81z"/></clipPath>
+    <g clip-path="url(#win)">
+      <rect x="128" y="10" width="144" height="160" fill="#1A2730"/>${stars}
+      <rect x="128" y="118" width="144" height="60" fill="#0F1A20"/>
+      <path d="M150 118l12-10l9 6l10-4l8 8z" fill="#0B1317"/>
+      <path d="M128 130q14-5 28 0t28 0t28 0t28 0t28 0t28 0" stroke="#2D4550" fill="none"/>
+      <path d="M128 148q14-5 28 0t28 0t28 0t28 0t28 0t28 0" stroke="#24383F" fill="none"/>
+      ${f.beaconOn ? `<g class="beam"><path d="M200 178L168 10H232Z" fill="#F3E3B0" opacity=".2"/></g>
+      <g opacity=".17"><circle cx="200" cy="114" r="15" fill="#E6DCC6"/><path d="M170 168q0-32 30-36q30 4 30 36z" fill="#E6DCC6"/></g>` : ''}
+    </g>
+    <path d="M200 20v146M137 116h126" stroke="#3E2C1F" stroke-width="4"/>
+  </g>
+  <g ${H('desk','Bàn làm việc')}>
+    <rect x="100" y="182" width="200" height="12" fill="#5A3F2B"/>
+    <rect x="108" y="194" width="10" height="40" fill="#47311F"/><rect x="282" y="194" width="10" height="40" fill="#47311F"/>
+    <rect x="165" y="196" width="70" height="20" fill="#47311F" stroke="#5A3F2B"/>
+    <circle cx="200" cy="206" r="2.5" fill="#B08D57"/>
+    ${!f.candleTaken ? candleSmall(128,163) : ''}
+    <rect x="250" y="160" width="22" height="22" fill="#B08D57"/><rect x="253" y="163" width="16" height="16" fill="#8C8270"/>
+  </g>
+  <g ${H('mech','Cơ cấu ngọn đèn')}>
+    <rect x="312" y="95" width="58" height="100" rx="4" fill="#6B4E2B" stroke="#B08D57" stroke-width="2"/>
+    <circle cx="341" cy="132" r="18" fill="none" stroke="#B08D57" stroke-width="3" stroke-dasharray="4 3"/>
+    <circle cx="341" cy="132" r="5" fill="${f.beaconOn ? '#F3E3B0' : '#B08D57'}"/>
+    <path d="M327 172h28" stroke="#B08D57" stroke-width="2"/>
+  </g>`);
+}
+function east(){
+  const f = S.f;
+  return svg(`${room()}
+  <g ${H('clock','Đồng hồ quả lắc')}>
+    <path d="M56 40h82l-9-15h-64z" fill="#5A3F2B"/>
+    <rect x="62" y="40" width="70" height="192" fill="#47311F" stroke="#5A3F2B" stroke-width="2"/>
+    <circle cx="97" cy="80" r="26" fill="#D9CDB0" stroke="#B08D57" stroke-width="3"/>
+    ${hands(97,80,26)}
+    <rect x="80" y="122" width="34" height="92" fill="#2E2116" stroke="#B08D57"/>
+    ${f.clockOpen && !f.crankTaken ? '' : '<line x1="97" y1="125" x2="97" y2="188" stroke="#B08D57"/><circle cx="97" cy="194" r="8" fill="#B08D57"/>'}
+  </g>
+  <g ${H('painting','Bức tranh con tàu')}>
+    <rect x="185" y="60" width="160" height="110" fill="#8A6A35"/>
+    <rect x="193" y="68" width="144" height="94" fill="#2A3B44"/>
+    <rect x="193" y="128" width="144" height="34" fill="#1F2E35"/>
+    <path d="M245 128h44l-6 9h-32z" fill="#3A2A1E"/><line x1="267" y1="128" x2="267" y2="86" stroke="#3A2A1E" stroke-width="2"/>
+    ${[0,1,2,3].map(i=>`<rect x="268" y="${88+i*9}" width="12" height="6" fill="${f.paintingRevealed ? BOOK_COLORS[BOOK_SOL[i]] : '#4C5456'}"/>`).join('')}
+  </g>`);
+}
+function south(){
+  const f = S.f;
+  const door = f.doorOpen
+    ? `<rect x="140" y="45" width="120" height="190" fill="#0C1214"/>
+       ${[0,1,2,3,4].map(i=>`<line x1="${150+i*6}" y1="${200+i*7}" x2="${250-i*6}" y2="${200+i*7}" stroke="#1E2A2D" stroke-width="2"/>`).join('')}
+       <path d="M140 45L168 55V227L140 235Z" fill="#4A3424" stroke="#2E2116" stroke-width="3"/>`
+    : `<rect x="140" y="45" width="120" height="190" fill="#4A3424" stroke="#2E2116" stroke-width="4"/>
+       ${[170,200,230].map(x=>`<line x1="${x}" y1="48" x2="${x}" y2="232" stroke="#3B291C"/>`).join('')}
+       <circle cx="200" cy="100" r="20" fill="#1A2730" stroke="#B08D57" stroke-width="4"/>
+       <circle cx="243" cy="150" r="5" fill="#B08D57"/>
+       <rect x="140" y="70" width="16" height="6" fill="#6B5A40"/><rect x="140" y="200" width="16" height="6" fill="#6B5A40"/>`;
+  return svg(`${room()}
+  <g ${H('door','Cửa ra vào')}>${door}</g>
+  <g ${H('coat','Giá treo áo')}>
+    <rect x="318" y="60" width="6" height="173" fill="#47311F"/>
+    <rect x="304" y="226" width="34" height="7" fill="#47311F"/>
+    <path d="M306 70h30" stroke="#47311F" stroke-width="4" stroke-linecap="round"/>
+    ${f.beaconOn ? '' : `<path d="M321 72l-22 18l-6 92h56l-6-92z" fill="#2F2A3A"/>
+      <path d="M321 72l-9 30l9-8l9 8z" fill="#3B3548"/>
+      ${[112,132,152].map(y=>`<circle cx="321" cy="${y}" r="2" fill="#B08D57"/>`).join('')}`}
+  </g>`);
+}
+function west(){
+  const f = S.f;
+  return svg(`${room()}
+  <g ${H('books','Kệ sách')}>
+    <rect x="50" y="35" width="190" height="198" fill="#3F2C1E" stroke="#2E2116" stroke-width="4"/>
+    ${filler(58,232,85,7)}${filler(58,120,135,11)}${filler(172,232,135,3)}${filler(58,232,185,19)}${filler(58,232,229,5)}
+    ${[0,1,2,3].map(i=>`<rect x="${122+i*12}" y="91" width="11" height="44" fill="${BOOK_COLORS[i]}" opacity="${S.presses.includes(i)||f.booksSolved ? .55 : 1}"/>`).join('')}
+    ${[85,135,185].map(y=>`<rect x="54" y="${y}" width="182" height="5" fill="#2E2116"/>`).join('')}
+  </g>
+  <g ${H('safe','Két sắt')}>
+    <rect x="268" y="160" width="90" height="72" rx="3" fill="#4B5356" stroke="#2A2F31" stroke-width="3"/>
+    ${f.safeOpen
+      ? `<rect x="275" y="167" width="76" height="58" fill="#161B1C"/><path d="M268 160l-22 8v58l22 6z" fill="#5A6366"/>`
+      : `<rect x="276" y="168" width="74" height="56" fill="none" stroke="#3A4144"/><circle cx="313" cy="196" r="12" fill="#6C7477" stroke="#B08D57" stroke-width="2"/>`}
+  </g>
+  <g opacity=".8"><rect x="282" y="60" width="62" height="74" fill="#8A6A35"/><rect x="287" y="65" width="52" height="64" fill="#C9BB98"/>
+    <path d="M295 120q10-30 20-10t18-25" stroke="#5C4A33" fill="none"/><circle cx="326" cy="80" r="5" fill="none" stroke="#7A2E2A"/></g>`);
+}
+const V = [north, east, south, west];
+
+/* ---------- Close-ups ---------- */
+const Z = {
+  desk(){
+    const f = S.f;
+    const drawer = f.drawerOpen
+      ? `<rect x="110" y="178" width="180" height="82" fill="#1E150E" stroke="#5A3F2B" stroke-width="5"/>
+         ${!f.diaryTaken ? `<g ${H('take-diary','Lấy nhật ký')}><rect x="128" y="190" width="58" height="58" rx="3" fill="#6B2E2A"/><rect x="131" y="190" width="5" height="58" fill="#4A1F1C"/><path d="M146 206h30M146 214h24" stroke="#E6DCC6" stroke-width="2"/></g>` : ''}
+         ${!f.matchesTaken ? `<g ${H('take-matches','Lấy hộp diêm')}><rect x="212" y="214" width="56" height="28" fill="#C9B48A"/><rect x="212" y="214" width="56" height="9" fill="#7A2E2A"/></g>` : ''}`
+      : `<g ${H('drawer','Ngăn kéo')}><rect x="120" y="185" width="160" height="62" fill="#4F3725" stroke="#5A3F2B" stroke-width="3"/>
+         <rect x="188" y="205" width="24" height="22" rx="3" fill="#B08D57"/><path d="M200 210v10" stroke="#2A1F15" stroke-width="3" stroke-linecap="round"/></g>`;
+    return svg(`<rect width="400" height="300" fill="#33413F"/>
+      <rect y="0" width="400" height="120" fill="#2F3C3A"/>
+      <rect y="112" width="400" height="52" fill="#654731"/><rect y="160" width="400" height="140" fill="#47311F"/>
+      ${!f.candleTaken ? `<g ${H('candle','Cây nến')}>
+        <rect x="60" y="104" width="50" height="8" rx="2" fill="#B08D57"/><rect x="74" y="44" width="22" height="62" fill="#E6DCC6"/>
+        ${f.candleLit ? `<circle cx="85" cy="30" r="70" fill="url(#glow)"/><path class="flame" d="M85 14c8 9 8 18 0 24c-8-6-8-15 0-24z" fill="#F2B544"/>` : '<line x1="85" y1="44" x2="85" y2="34" stroke="#222" stroke-width="2"/>'}
+      </g>` : ''}
+      <g ${H('photo','Tấm ảnh')}>
+        <rect x="255" y="40" width="80" height="74" fill="#B08D57"/><rect x="262" y="47" width="66" height="60" fill="#8C8270"/>
+        <circle cx="284" cy="66" r="7" fill="#4A4234"/><path d="M272 107q0-26 12-28q12 2 12 28z" fill="#4A4234"/>
+        <circle cx="306" cy="68" r="6" fill="#5A5040"/><circle cx="306" cy="60" r="3.5" fill="#5A5040"/><path d="M296 107q2-24 10-28q8 4 10 28z" fill="#5A5040"/>
+      </g>
+      ${drawer}`);
+  },
+  photo(){
+    const f = S.f;
+    return svg(`<rect width="400" height="300" fill="#2A221B"/>
+      <g ${H('photocorner','Góc tấm ảnh')}>
+        <rect x="100" y="22" width="200" height="256" fill="#B08D57"/><rect x="114" y="36" width="172" height="228" fill="#9A8E77"/>
+        <rect x="114" y="36" width="172" height="228" fill="#6E6453" opacity=".25"/>
+        <circle cx="168" cy="100" r="17" fill="#4A4234"/><path d="M134 264l6-110q28-20 56 0l6 110z" fill="#3A3442"/>
+        <path d="M168 118l-10 30l10-7l10 7z" fill="#4A4458"/>
+        <circle cx="232" cy="108" r="15" fill="#5A5040"/><circle cx="232" cy="88" r="9" fill="#5A5040"/>
+        <path d="M206 264q4-110 26-132q22 22 26 132z" fill="#5A5040"/>
+        ${f.photoRevealed
+          ? `<circle cx="244" cy="232" r="38" fill="#D9CDB0" stroke="#B08D57" stroke-width="4"/>
+             <text x="244" y="228" text-anchor="middle" font-family="Spectral, Georgia, serif" font-style="italic" font-size="15" fill="#3A2A1E">Hè 1897</text>
+             <text x="244" y="246" text-anchor="middle" font-family="Spectral, Georgia, serif" font-style="italic" font-size="11" fill="#3A2A1E">gặp Liên</text>`
+          : `<path d="M238 250h24M242 254h16" stroke="#3A3226" stroke-width=".8"/>`}
+      </g>`);
+  },
+  painting(){
+    const f = S.f;
+    return svg(`<rect width="400" height="300" fill="#2A221B"/>
+      <g ${H('painting-z','Bức tranh')}>
+        <rect x="24" y="24" width="352" height="252" fill="#8A6A35"/>
+        <rect x="40" y="40" width="320" height="220" fill="#2A3B44"/>
+        <rect x="40" y="190" width="320" height="70" fill="#1F2E35"/>
+        <path d="M40 200q20-6 40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0" stroke="#3A5560" fill="none"/>
+        <path d="M130 190h150l-16 24h-118z" fill="#3A2A1E"/>
+        <line x1="200" y1="190" x2="200" y2="70" stroke="#3A2A1E" stroke-width="5"/>
+        <path d="M200 100l-48 70h48z" fill="#B8AE96" opacity=".75"/>
+        ${[0,1,2,3].map(i=>`<path d="M203 ${76+i*22}h40l-8 8l8 8h-40z" fill="${f.paintingRevealed ? BOOK_COLORS[BOOK_SOL[i]] : '#4C5456'}"/>`).join('')}
+        ${f.paintingRevealed ? '' : '<rect x="40" y="40" width="320" height="220" fill="#0A0F11" opacity=".35"/>'}
+      </g>`);
+  },
+  clock(){
+    const f = S.f;
+    const roman = ['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'];
+    let nums = '';
+    roman.forEach((t,i)=>{
+      const a = i*30*Math.PI/180;
+      nums += `<text x="${(200+Math.sin(a)*62).toFixed(1)}" y="${(112-Math.cos(a)*62+5).toFixed(1)}" text-anchor="middle" font-family="Spectral, Georgia, serif" font-size="13" fill="#2A2118">${t}</text>`;
+    });
+    const door = f.clockOpen
+      ? `<rect x="160" y="212" width="80" height="80" fill="#140E09"/>
+         ${!f.crankTaken ? `<g ${H('clockdoor','Lấy tay quay')}><path d="M180 270h22v-36h18" fill="none" stroke="#B08D57" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="180" cy="270" r="5" fill="#6B4B2A"/></g>` : ''}
+         <path d="M160 212l-22 6v70l22 4z" fill="#5A3F2B"/>`
+      : `<g ${H('clockdoor','Cửa quả lắc')}><rect x="160" y="212" width="80" height="80" fill="#2E2116" stroke="#B08D57" stroke-width="2"/>
+         <line x1="200" y1="214" x2="200" y2="262" stroke="#B08D57" stroke-width="2"/><circle cx="200" cy="270" r="14" fill="#B08D57"/></g>`;
+    return svg(`<rect width="400" height="300" fill="#47311F"/>
+      <circle cx="200" cy="112" r="88" fill="#5A3F2B"/>
+      <circle cx="200" cy="112" r="80" fill="#D9CDB0" stroke="#B08D57" stroke-width="5"/>
+      ${nums}${hands(200,112,80)}
+      <g ${H('hour','Vặn kim giờ')}><circle cx="58" cy="112" r="24" fill="#B08D57"/><circle cx="58" cy="112" r="14" fill="#8A6A35"/>
+        <text x="58" y="154" text-anchor="middle" font-family="Spectral, Georgia, serif" font-style="italic" font-size="14" fill="#E6DCC6">giờ</text></g>
+      <g ${H('minute','Vặn kim phút')}><circle cx="342" cy="112" r="24" fill="#B08D57"/><circle cx="342" cy="112" r="14" fill="#8A6A35"/>
+        <text x="342" y="154" text-anchor="middle" font-family="Spectral, Georgia, serif" font-style="italic" font-size="14" fill="#E6DCC6">phút</text></g>
+      ${door}`);
+  },
+  books(){
+    const f = S.f;
+    let books = '';
+    [0,1,2,3].forEach(i=>{
+      const pressed = S.presses.includes(i) || f.booksSolved;
+      const x = 70 + i*68;
+      books += `<g ${H('book-'+i,'Cuốn sách thứ '+(i+1))}>
+        <rect x="${x + (pressed?5:0)}" y="${pressed?66:58}" width="${pressed?50:60}" height="${pressed?174:182}" fill="${BOOK_COLORS[i]}"/>
+        <path d="M${x+(pressed?9:4)} ${pressed?92:86}h${pressed?42:52}M${x+(pressed?9:4)} ${pressed?210:212}h${pressed?42:52}" stroke="#C9A66B" stroke-width="3"/>
+        ${pressed ? `<rect x="${x+5}" y="66" width="50" height="174" fill="#000" opacity=".4"/>` : ''}
+      </g>`;
+    });
+    const comp = f.booksSolved
+      ? `<rect x="150" y="256" width="100" height="40" fill="#120C08"/>
+         ${!f.lensTaken ? `<g ${H('take-lens','Lấy kính lúp')}><circle cx="190" cy="275" r="12" fill="rgba(160,200,210,.4)" stroke="#B08D57" stroke-width="3"/><path d="M199 284l14 9" stroke="#6B4B2A" stroke-width="5" stroke-linecap="round"/></g>` : ''}`
+      : `<rect x="150" y="256" width="100" height="40" fill="#3F2C1E" stroke="#2E2116"/>`;
+    return svg(`<rect width="400" height="300" fill="#2A1E14"/>
+      <rect x="0" y="40" width="400" height="200" fill="#1E150E"/>
+      ${filler(4,66,240,13).replace(/height="(\d+)"/g,(m,h)=>`height="${h*3}"`).replace(/y="(\d+)"/g,(m,y)=>`y="${240-(240-y)*3}"`)}
+      ${filler(344,398,240,29).replace(/height="(\d+)"/g,(m,h)=>`height="${h*3}"`).replace(/y="(\d+)"/g,(m,y)=>`y="${240-(240-y)*3}"`)}
+      ${books}
+      <rect x="0" y="240" width="400" height="16" fill="#3F2C1E"/><rect x="0" y="256" width="400" height="44" fill="#2E2116"/>
+      ${comp}`);
+  },
+  safe(){
+    const f = S.f;
+    if(f.safeOpen){
+      return svg(`<rect width="400" height="300" fill="#2B221C"/>
+        <rect x="90" y="20" width="220" height="270" rx="6" fill="#4B5356"/>
+        <rect x="104" y="34" width="192" height="242" fill="#161B1C"/>
+        <rect x="104" y="180" width="192" height="6" fill="#2A3033"/>
+        ${!f.prismTaken ? `<g ${H('take-prism','Lấy lăng kính')}><path d="M200 118L238 178H162z" fill="rgba(190,225,235,.6)" stroke="#9FC3CC" stroke-width="3"/><path d="M200 118V178" stroke="#fff" stroke-opacity=".5"/></g>` : ''}
+        <path d="M90 20L40 36V276L90 290z" fill="#5A6366"/>`);
+    }
+    const shown = (S.code + '····').slice(0,4).split('').join(' ');
+    const keys = ['1','2','3','4','5','6','7','8','9','c','0'];
+    let pad = '';
+    keys.forEach((k,i)=>{
+      const cx = 150 + (i%3)*50, cy = 122 + Math.floor(i/3)*42;
+      pad += `<g ${H('k-'+k, k==='c'?'Xóa':'Số '+k)}><circle cx="${cx}" cy="${cy}" r="17" fill="#6C7477" stroke="#2A2F31" stroke-width="2"/>
+        <text x="${cx}" y="${cy+6}" text-anchor="middle" font-family="Spectral, Georgia, serif" font-size="17" fill="#E6DCC6">${k==='c'?'×':k}</text></g>`;
+    });
+    return svg(`<rect width="400" height="300" fill="#2B221C"/>
+      <rect x="90" y="20" width="220" height="270" rx="6" fill="#4B5356" stroke="#2A2F31" stroke-width="4"/>
+      <rect x="130" y="42" width="140" height="44" rx="3" fill="#1C2426" stroke="#B08D57"/>
+      <text x="200" y="73" text-anchor="middle" font-family="Spectral, Georgia, serif" font-size="24" letter-spacing="2" fill="#E0B866">${shown}</text>
+      ${pad}`);
+  },
+  mech(){
+    const f = S.f;
+    return svg(`<rect width="400" height="300" fill="#2F3C3A"/>
+      <rect x="56" y="24" width="288" height="262" rx="8" fill="#6B4E2B" stroke="#B08D57" stroke-width="4"/>
+      ${f.beaconOn ? '<circle cx="200" cy="78" r="80" fill="url(#glow)"/>' : ''}
+      <path d="M160 100a40 40 0 0 1 80 0z" fill="${f.beaconOn ? 'url(#lamp)' : '#3A4A4E'}" stroke="#B08D57" stroke-width="3"/>
+      <rect x="150" y="100" width="100" height="10" fill="#B08D57"/>
+      <circle cx="200" cy="190" r="34" fill="none" stroke="#B08D57" stroke-width="5" stroke-dasharray="7 5"/>
+      <circle cx="200" cy="190" r="8" fill="#B08D57"/>
+      <g ${H('socket','Ổ cắm tay quay')}>
+        <rect x="88" y="168" width="54" height="54" rx="4" fill="#5A4122"/><rect x="104" y="184" width="22" height="22" fill="#1A120B"/>
+        ${f.crankPlaced ? '<path d="M115 195V146h40" fill="none" stroke="#B08D57" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="150" y="136" width="10" height="20" rx="2" fill="#6B4B2A"/>' : ''}
+      </g>
+      <g ${H('cradle','Khung đỡ lăng kính')}>
+        <rect x="254" y="160" width="68" height="72" rx="4" fill="#5A4122"/>
+        ${f.prismPlaced
+          ? '<path d="M288 172L310 220H266z" fill="rgba(190,225,235,.7)" stroke="#9FC3CC" stroke-width="3"/>'
+          : '<path d="M288 172L310 220H266z" fill="#1A120B" stroke="#B08D57" stroke-width="2" stroke-dasharray="4 3"/>'}
+      </g>`);
+  }
+};
+
+/* ---------- Game logic ---------- */
+function say(t){ S.msg = t; S.fresh = true; }
+function take(id){ if(!S.inv.includes(id)) S.inv.push(id); }
+function consume(id){ S.inv = S.inv.filter(x=>x!==id); if(S.sel===id) S.sel = null; }
+function wrong(){ say(`${ITEMS[S.sel].name} không dùng được ở đây.`); }
+
+function act(a){
+  const f = S.f, sel = S.sel;
+  S.moves++;
+  if(a.startsWith('book-')) return pressBook(+a.slice(5));
+  if(a.startsWith('k-')) return pressKey(a.slice(2));
+  switch(a){
+    case 'window':
+      say(f.beaconOn ? 'Người trong ô kính mặc chiếc áo khoác dạ. Bạn nhìn xuống: bạn đang mặc nó.' : 'Biển đen kịt. Ngọn đèn trên đầu bạn đã tắt từ đêm 14 tháng Chín.'); break;
+    case 'desk': S.zoom = 'desk'; say('Bàn làm việc của người gác đèn.'); break;
+    case 'mech': S.zoom = 'mech'; say('Cơ cấu điều khiển ngọn đèn. Có một ổ cắm vuông và một khung đỡ hình tam giác.'); break;
+    case 'clock': S.zoom = 'clock'; say('Chiếc đồng hồ đứng im. Hai núm đồng hai bên dùng để chỉnh kim.'); break;
+    case 'painting': S.zoom = 'painting'; S.moves--; act('painting-z'); return;
+    case 'books': S.zoom = 'books'; say('Bốn cuốn sách bìa màu nổi bật giữa kệ. Chúng hơi lỏng, như thể có thể ấn vào.'); break;
+    case 'safe': S.zoom = 'safe'; say(f.safeOpen ? 'Két sắt đã mở.' : 'Két sắt khóa bằng mã bốn chữ số.'); break;
+    case 'photo': S.zoom = 'photo'; S.moves--; act('photocorner'); return;
+    case 'candle':
+      if(f.candleLit){ take('candle'); f.candleTaken = 1; say('Bạn cầm cây nến lên. Ngọn lửa run rẩy trong gió lùa.'); }
+      else if(sel === 'matches'){ f.candleLit = 1; consume('matches'); say('Que diêm cuối cùng bén lửa. Cây nến sáng lên.'); }
+      else if(sel){ wrong(); }
+      else say('Một cây nến đã tắt. Cần thứ gì đó để thắp.');
+      break;
+    case 'drawer':
+      if(sel === 'key'){ f.drawerOpen = 1; consume('key'); say('Chìa khóa xoay nhẹ. Ngăn kéo trượt ra.'); }
+      else if(sel){ wrong(); }
+      else say('Ngăn kéo khóa. Ổ khóa nhỏ, bằng đồng.');
+      break;
+    case 'take-diary': take('diary'); f.diaryTaken = 1; say('Cuốn nhật ký của người gác đèn. Chạm vào nó trong túi đồ để đọc.'); break;
+    case 'take-matches': take('matches'); f.matchesTaken = 1; say('Một hộp diêm. Bên trong chỉ còn đúng một que.'); break;
+    case 'photocorner':
+      if(f.photoRevealed) say('Sau kính lúp, dòng chữ ghi: “Hè 1897, ngày tôi gặp Liên.”');
+      else if(sel === 'lens'){ f.photoRevealed = 1; S.sel = null; say('Dưới kính lúp, dòng chữ li ti hiện ra: “Hè 1897, ngày tôi gặp Liên.”'); }
+      else if(sel){ wrong(); }
+      else say('Một cặp vợ chồng trước ngọn hải đăng. Góc ảnh có dòng chữ quá nhỏ để đọc.');
+      break;
+    case 'painting-z':
+      if(f.paintingRevealed) say('Bốn lá cờ, từ đỉnh cột xuống: đỏ, lam, vàng, lục.');
+      else if(sel === 'candle'){ f.paintingRevealed = 1; S.sel = null; say('Dưới ánh nến, màu cờ dần hiện lên: đỏ, lam, vàng, lục, từ đỉnh cột xuống.'); }
+      else if(sel){ wrong(); }
+      else say('Một con tàu treo bốn lá cờ. Trong bóng tối, cờ chỉ là những mảng xám.');
+      break;
+    case 'hour': if(f.clockOpen){ say('Đồng hồ đã chạy lại. Đừng làm nó dừng nữa.'); break; } S.h = S.h % 12 + 1; checkClock(); break;
+    case 'minute': if(f.clockOpen){ say('Đồng hồ đã chạy lại. Đừng làm nó dừng nữa.'); break; } S.m = (S.m + 5) % 60; checkClock(); break;
+    case 'clockdoor':
+      if(f.clockOpen && !f.crankTaken){ take('crank'); f.crankTaken = 1; say('Một tay quay bằng đồng, nặng tay, giấu sau quả lắc.'); }
+      else if(f.clockOpen) say('Khoang quả lắc giờ trống rỗng.');
+      else say('Cửa quả lắc đóng chặt, không có ổ khóa nào cả.');
+      break;
+    case 'coat':
+      if(f.beaconOn) say('Giá treo trống trơn.');
+      else if(!f.keyTaken){ take('key'); f.keyTaken = 1; say('Trong túi áo khoác dạ có một chiếc chìa khóa đồng nhỏ.'); }
+      else say('Chiếc áo khoác dạ cũ. Khi bạn chạm vào, nó ấm như vừa có người mặc.');
+      break;
+    case 'door':
+      if(f.doorOpen){ ending(); return; }
+      say('Cửa khóa từ bên ngoài. Có ai đó không muốn bạn rời đi trước khi ngọn đèn sáng lại.');
+      break;
+    case 'take-lens': take('lens'); f.lensTaken = 1; say('Một chiếc kính lúp gọng đồng.'); break;
+    case 'take-prism': take('prism'); f.prismTaken = 1; say('Một lăng kính thủy tinh, lạnh buốt trong tay.'); break;
+    case 'socket':
+      if(!f.crankPlaced){
+        if(sel === 'crank'){ f.crankPlaced = 1; consume('crank'); say('Tay quay khớp vừa khít vào ổ.'); }
+        else if(sel){ wrong(); }
+        else say('Một ổ cắm hình vuông. Thiếu tay quay.');
+      } else if(!f.prismPlaced) say('Tay quay kẹt cứng. Ngọn đèn chưa có lăng kính.');
+      else if(!f.beaconOn){ beacon(); return; }
+      else say('Ngọn đèn đang quay đều.');
+      break;
+    case 'cradle':
+      if(!f.prismPlaced){
+        if(sel === 'prism'){ f.prismPlaced = 1; consume('prism'); say('Lăng kính nằm gọn vào khung đỡ.'); }
+        else if(sel){ wrong(); }
+        else say('Một khung đỡ trống, hình tam giác.');
+      } else say('Lăng kính đã ở đúng chỗ.');
+      break;
+  }
+  commit();
+}
+function checkClock(){
+  if(S.h === 9 && S.m === 15){ S.f.clockOpen = 1; say('Tích… tắc. Đồng hồ chạy lại, và cửa quả lắc bật mở.'); }
+  else say(`Kim chỉ ${S.h} giờ ${String(S.m).padStart(2,'0')}.`);
+}
+function pressBook(i){
+  const f = S.f;
+  if(f.booksSolved){ say('Bốn cuốn sách đã nằm sâu trong kệ.'); return commit(); }
+  if(S.presses.includes(i)){ say('Cuốn sách này đã được ấn vào.'); return commit(); }
+  S.presses.push(i);
+  const ok = S.presses.every((v,k)=>v===BOOK_SOL[k]);
+  if(!ok){ S.presses = []; say('Cạch. Cả bốn cuốn bật trở ra.'); }
+  else if(S.presses.length === 4){ f.booksSolved = 1; say('Kệ sách rung nhẹ. Một ngăn bí mật bên dưới trượt ra.'); }
+  else say('Cuốn sách lún sâu vào kệ.');
+  commit();
+}
+function pressKey(k){
+  if(S.f.safeOpen) return;
+  if(k === 'c'){ S.code = ''; say('Đã xóa.'); return commit(); }
+  S.code += k;
+  if(S.code.length === 4){
+    if(S.code === '1897'){ S.f.safeOpen = 1; say('Bánh răng xoay một vòng trọn. Cánh két mở ra.'); }
+    else say('Sai mã. Bên trong vang lên tiếng lạch cạch.');
+    S.code = '';
+  } else say('');
+  commit();
+}
+function beacon(){
+  const f = S.f;
+  f.beaconOn = 1; f.doorOpen = 1; S.zoom = null; S.view = 0; S.sel = null;
+  say('Bạn quay tay quay. Lăng kính xoay, và ngọn hải đăng bừng sáng. Dưới chân cầu thang, chốt cửa bật mở. Trong ô kính, có ai đó đang nhìn bạn.');
+  commit();
+}
+function hint(){
+  const f = S.f; S.hints++;
+  let t;
+  if(!f.keyTaken) t = 'Người gác đèn để áo khoác ở phía cửa ra vào. Thử lục túi.';
+  else if(!f.drawerOpen) t = 'Chiếc chìa khóa nhỏ vừa với ngăn kéo bàn làm việc. Chọn chìa trong túi đồ rồi chạm vào ngăn kéo.';
+  else if(!f.diaryTaken || !f.matchesTaken) t = 'Trong ngăn kéo vẫn còn đồ.';
+  else if(!f.diaryRead) t = 'Đọc nhật ký: chạm vào nó trong túi đồ.';
+  else if(!f.candleLit) t = 'Chọn hộp diêm, rồi chạm vào cây nến trên bàn.';
+  else if(!f.candleTaken) t = 'Cầm cây nến đang cháy lên.';
+  else if(!f.paintingRevealed) t = 'Chọn cây nến, rồi soi vào bức tranh con tàu.';
+  else if(!f.booksSolved) t = 'Ấn bốn cuốn sách màu theo thứ tự lá cờ, từ đỉnh cột xuống.';
+  else if(!f.lensTaken) t = 'Ngăn bí mật dưới kệ sách còn một món đồ.';
+  else if(!f.photoRevealed) t = 'Dùng kính lúp lên tấm ảnh trên bàn.';
+  else if(!f.safeOpen) t = 'Năm ghi trên tấm ảnh chính là mã két sắt.';
+  else if(!f.prismTaken) t = 'Lấy thứ nằm trong két.';
+  else if(!f.clockOpen) t = 'Nhật ký ghi giờ ngọn đèn tắt. Chỉnh đồng hồ về đúng giờ đó.';
+  else if(!f.crankTaken) t = 'Khoang quả lắc còn thứ gì đó.';
+  else if(!f.crankPlaced || !f.prismPlaced) t = 'Lắp tay quay và lăng kính vào cơ cấu đèn cạnh cửa sổ.';
+  else if(!f.beaconOn) t = 'Chạm vào tay quay để quay nó.';
+  else t = 'Cửa đã mở. Đi xuống thôi.';
+  say(t); commit();
+}
+function commit(){ save(); render(); }
+
+/* ---------- Overlays ---------- */
+const overlay = document.getElementById('overlay'), card = document.getElementById('card');
+function show(html){ card.innerHTML = html; overlay.classList.add('on'); card.scrollTop = 0; const b = card.querySelector('button'); if(b) b.focus(); }
+function hide(){ overlay.classList.remove('on'); }
+function intro(){
+  const cont = S.started && !S.f.ended;
+  show(`<h2>Đêm hải đăng tắt</h2>
+    <p>Đêm 14 tháng Chín, ngọn hải đăng ở mũi Đá Đen bỗng tắt. Người gác đèn, ông Văn Khải, biến mất không để lại dấu vết.</p>
+    <p>Bạn là thanh tra được cử đến. Vừa bước vào căn phòng trên đỉnh tháp, cánh cửa đóng sập sau lưng bạn.</p>
+    <p class="soft">Chạm vào đồ vật để xem xét. Chọn một món trong túi đồ rồi chạm vào nơi muốn dùng. Dùng mũi tên để quay hướng nhìn.</p>
+    <div class="row">${cont ? '<button class="pbtn" data-o="cont">Chơi tiếp</button><button class="sbtn" data-o="new">Chơi lại từ đầu</button>' : '<button class="pbtn" data-o="new">Bắt đầu điều tra</button>'}</div>`);
+}
+function diary(){
+  S.f.diaryRead = 1; commit();
+  show(`<h2>Nhật ký người gác đèn</h2><div class="diary">
+    <p><b>12 tháng Chín</b>Biển không ngủ. Liên vẫn chưa về. Mã két, tôi giữ bằng năm đầu tiên tôi gặp nàng, viết sau góc tấm ảnh, nhỏ đến mức chỉ tôi đọc được.</p>
+    <p><b>13 tháng Chín</b>Con tàu trong bức tranh mang bốn lá cờ của cảng quê Liên. Màu cờ chỉ hiện ra dưới ánh lửa. Tôi xếp lại sách theo đúng thứ tự ấy, từ đỉnh cột xuống.</p>
+    <p><b>14 tháng Chín</b>Ngọn đèn tắt lúc chín giờ mười lăm. Đồng hồ dừng cùng lúc. Ai đọc được dòng này, hãy làm nó chạy lại.</p>
+    <p><b>14 tháng Chín, khuya</b>Ngọn đèn cần tay quay và lăng kính. Tôi đã giấu cả hai đi. Tôi sợ thứ mà ánh sáng sẽ cho tôi thấy.</p>
+  </div><div class="row"><button class="pbtn" data-o="close">Gấp nhật ký</button></div>`);
+}
+function ending(){
+  S.f.ended = 1; commit();
+  show(`<h2>Một trăm mười bốn bậc</h2>
+    <p>Cầu thang xoắn dẫn xuống. Bạn đếm từng bậc: một trăm mười bốn. Cuối cầu thang là một cánh cửa gỗ có ô kính tròn. Bạn mở nó ra.</p>
+    <p>Một căn phòng. Một chiếc bàn dưới khung cửa sổ, một cây nến chưa thắp, một chiếc đồng hồ dừng lúc ba giờ bốn mươi. Trên giá treo, một chiếc áo khoác dạ.</p>
+    <p>Trên bàn có cuốn nhật ký. Trang mới nhất viết bằng nét chữ của chính bạn:</p>
+    <p><i>“Đêm 14 tháng Chín. Lại có người đến tìm tôi.”</i></p>
+    <p class="soft">Hoàn thành sau ${S.moves} lượt chạm, ${S.hints} lần gợi ý.</p>
+    <div class="row"><button class="pbtn" data-o="new">Chơi lại</button></div>`);
+}
+card.addEventListener('click', e=>{
+  const b = e.target.closest('[data-o]'); if(!b) return;
+  const o = b.dataset.o;
+  if(o === 'new'){ S = fresh(); S.started = true; say('Căn phòng lạnh và ẩm. Ngoài cửa sổ, biển đen như mực.'); commit(); hide(); }
+  else if(o === 'cont'){ hide(); }
+  else if(o === 'close'){ hide(); }
+});
+
+/* ---------- Render ---------- */
+const scene = document.getElementById('scene');
+function render(){
+  scene.innerHTML = S.zoom ? Z[S.zoom]() : V[S.view]();
+  document.getElementById('navL').style.display = S.zoom ? 'none' : '';
+  document.getElementById('navR').style.display = S.zoom ? 'none' : '';
+  document.getElementById('back').style.display = S.zoom ? '' : 'none';
+  document.getElementById('place').textContent = S.zoom ? '' : VIEWS[S.view];
+  const m = document.getElementById('msg');
+  m.textContent = S.msg || '';
+  if(S.fresh){ m.classList.remove('fresh'); void m.offsetWidth; m.classList.add('fresh'); S.fresh = false; }
+  const inv = document.getElementById('inv');
+  let h = '';
+  for(let i=0;i<7;i++){
+    const id = S.inv[i];
+    h += id
+      ? `<button class="slot${S.sel===id?' sel':''}" data-item="${id}" aria-label="${ITEMS[id].name}"><svg viewBox="0 0 40 40">${ITEMS[id].icon}</svg></button>`
+      : `<button class="slot" disabled aria-label="Ô trống"></button>`;
+  }
+  inv.innerHTML = h;
+  document.getElementById('selname').textContent = S.sel
+    ? `Đang cầm: ${ITEMS[S.sel].name}. Chạm vào nơi muốn dùng.`
+    : (S.inv.length ? 'Chọn một món đồ, rồi chạm vào nơi muốn dùng.' : '');
+}
+scene.addEventListener('click', e=>{ const t = e.target.closest('[data-act]'); if(t) act(t.dataset.act); });
+scene.addEventListener('keydown', e=>{
+  if(e.key !== 'Enter' && e.key !== ' ') return;
+  const t = e.target.closest('[data-act]'); if(t){ e.preventDefault(); act(t.dataset.act); }
+});
+document.getElementById('inv').addEventListener('click', e=>{
+  const b = e.target.closest('[data-item]'); if(!b) return;
+  const id = b.dataset.item;
+  if(id === 'diary'){ diary(); return; }
+  S.sel = S.sel === id ? null : id; commit();
+});
+document.getElementById('navL').onclick = ()=>{ S.view = (S.view + 3) % 4; S.sel = S.sel; say(''); commit(); };
+document.getElementById('navR').onclick = ()=>{ S.view = (S.view + 1) % 4; say(''); commit(); };
+document.getElementById('back').onclick = ()=>{ S.zoom = null; say(''); commit(); };
+document.getElementById('hintBtn').onclick = hint;
+document.getElementById('menuBtn').onclick = intro;
+
+render();
+intro();
+</script>
+</body>
+</html>
